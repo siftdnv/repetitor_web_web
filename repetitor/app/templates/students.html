@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Ученики и абонементы — TutorFlow{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Ученики и абонементы</h3>
+        <p class="text-muted mb-0">Контроль баланса занятий, ставок и форматов оплаты</p>
+    </div>
+    <div class="d-flex gap-2">
+        <span class="badge bg-light text-secondary border px-3 py-2 rounded-pill">Всего учеников: {{ students_all | length }} </span>
+        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2 rounded-pill">Заканчивается абонемент: {{ end_abonement | length }}</span>
+    </div>
+</div>
+
+<!-- Форма добавления ученика -->
+<div class="card border-0 shadow-sm mb-4" style="border-radius: var(--radius-lg); border: 1px solid var(--border-color) !important;">
+    <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center gap-2">
+        <i class="bi bi-person-plus-fill text-primary"></i>
+
+        <span class="fw-bold">Добавить нового ученика</span>
+    </div>
+    <div class="card-body p-4">
+        <form action = '/students' method = 'post' class="row g-3 align-items-end ">
+            <div class="col-md-2">
+                <label class="form-label fw-medium small text-secondary">Имя и фамилия</label>
+                <input type="text" name = 'full_name' class="form-control" placeholder="Например: Иван Петров" required>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label fw-medium small text-secondary">Класс</label>
+                <input type="number" name = 'grade' class="form-control" placeholder="11" required >
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-medium small text-secondary">Предмет</label>
+                <input type="text" name = 'subject' class="form-control" placeholder="Информатика" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-medium small text-secondary">Цель обучения</label >
+                <select name = 'goal' class="form-select">
+                    <option value="ЕГЭ">ЕГЭ</option>
+                    <option value="ОГЭ">ОГЭ</option>
+                    <option value="Школьная программа">Школьная программа</option>
+                    <option value="Олимпиады">Олимпиады</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-medium small text-secondary">Ставка за урок (₽)</label>
+                <input type="number" name = 'rate_rub' class="form-control" value="2000" step="100" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-medium small text-secondary">Формат оплаты</label>
+                <select class="form-select" name = 'payment_plan'>
+                    <option value = 'sub_8' >Абонемент (8 ур.)</option>
+                    <option value="sub_4">Абонемент (4 ур.)</option>
+                    <option value="single">Разовая оплата</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center" title="Добавить ученика">
+                    <i class="bi bi-plus-lg"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- таблица учеников -->
+<div class="card table-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Ученик</th>
+                    <th>Предмет и цель</th>
+                    <th>Ставка</th>
+                    <th>Формат оплаты</th>
+                    <th>Остаток по абонементу</th>
+                    <th class="text-end">Продление / Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students_all %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="rounded-circle fw-bold d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; background: #eef2ff; color: #4f46e5;">
+                                    {{ student.full_name[:2] | upper }}
+                                </div>
+                                <div>
+                                    <strong class="d-block">{{ student.full_name}}</strong>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="fw-medium">{{ student.subject }}</span>
+                            <span class="badge bg-light text-dark border ms-1">{{ student.goal }}</span>
+                        </td>
+                        <td class="fw-bold" style="font-variant-numeric: tabular-nums;">{{ student.rate_rub }} ₽</td>
+                        <td><span class="badge bg-primary-subtle text-primary-emphasis ">{{ student.payment_type }}</span></td>
+                        <td>
+                            {% if student.payment_type == 'абонемент' %}
+                                {% if student.lessons_left > 2 %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                                        <i class="bi bi-check-circle-fill me-1"></i> {{ student.lessons_left }} уроков
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger-subtle text-danger border-danger-subtle border px-3 py-2">
+                                        <i class="bi bi-check-circle-fill me-1"></i> {{ student.lessons_left }} урок/ов (пора продлить!)
+                                    </span>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                                        <i class="bi bi-check-circle-fill me-1"></i> Оплата по факту урока
+                                    </span>
+                            {% endif %}
+                        </td>
+
+                        <td class="text-end">
+                            {% if student.payment_type == 'абонемент' %}
+                            <div class="d-inline-flex gap-1">
+                                <form action="/students/{{ student.id_student }}/topup" method = 'post' class="m-0">
+                                    <input type="hidden" name = 'count' value = 4>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">+4 ур.</button>
+                                </form>
+                                <form action="/students/{{ student.id_student }}/topup" method = 'post' class="m-0">
+                                    <input type="hidden" name = 'count' value = 8>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">+8 ур.</button>
+                                </form>
+                            </div>
+                            {% endif %}
+                        </td>
+
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
