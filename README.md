@@ -41,9 +41,9 @@ uvicorn app.main:app --reload    # запуск сервера на http://127.0
 Требуется Python 3.10+ (протестировано на 3.12):
 
 ```bash
-pip install -r requirements.txt
-python generate_data.py   # создание tutor_lessons.csv
-python analysis.py        # запуск анализа и построение графиков
+pip install numpy pandas matplotlib
+python scripts/generate_data.py   # создание tutor_lessons.csv
+python scripts/analysis.py        # запуск анализа и построение графиков
 ```
 
 ## Данные
