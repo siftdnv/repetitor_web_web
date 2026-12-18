@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Расписание (Дневник недели) — TutorFlow{% endblock %}
+
+{% block content %}
+<style>
+    .diary-card {
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-color);
+        background: var(--bg-surface);
+        box-shadow: var(--shadow-xs);
+        overflow: hidden;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .diary-card:hover {
+        box-shadow: var(--shadow-sm);
+    }
+    .diary-card.today {
+        border: 1.5px solid var(--brand-primary);
+    }
+    .diary-header {
+        background-color: #f8fafc;
+        border-bottom: 1px solid var(--border-color);
+        padding: 0.75rem 1.1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .diary-card.today .diary-header {
+        background: linear-gradient(135deg, var(--brand-soft) 0%, #f5f3ff 100%);
+        border-bottom-color: rgba(79, 70, 229, 0.18);
+    }
+    .diary-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.7rem 1.1rem;
+        border-bottom: 1px dashed #e2e8f0;
+        gap: 0.75rem;
+    }
+    .diary-row:last-child {
+        border-bottom: none;
+    }
+    .diary-row.free-slot {
+        background-color: #fafbfd;
+    }
+    .diary-time {
+        font-weight: 700;
+        font-size: 0.88rem;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+        min-width: 52px;
+    }
+    .diary-card.today .diary-time.busy {
+        color: var(--brand-primary);
+    }
+</style>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Дневник недели </h3>
+        <p class="text-muted mb-0">Разворот расписания по дням: занятые слоты, отработки и свободные «окна»</p>
+    </div>
+
+    <button class="btn btn-primary d-inline-flex align-items-center gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#addLessonForm">
+        <i class="bi bi-plus-lg"></i>
+        <span>Добавить урок / отработку</span>
+    </button>
+</div>
+<!-- форма добавления урока -->
+<div class="collapse show mb-4" id="addLessonForm">
+    <div class="card border-0 shadow-sm" style="border-radius: var(--radius-lg); border: 1px solid var(--border-color) !important;">
+        <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center gap-2">
+            <i class="bi bi-pencil-square text-primary"></i>
+            <span class="fw-bold">Запись в дневник (новый урок или отработка)</span>
+        </div>
+        <div class="card-body p-4">
+
+            <form action = '/schedule' method = 'post' class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-medium small text-secondary">Ученик</label>
+                    <select name = "id_student" class="form-select" required>
+                        {% for student in students %}
+                        <option value="{{student.id_student}}">{{ student.full_name}} {{ student.subject }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-medium small text-secondary">Дата занятия</label>
+                    <input type="date" name = 'lesson_date' class="form-control" value = '{{ today }}' required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-medium small text-secondary">Время начала</label>
+                    <input type="time" name = 'lesson_time' class="form-control" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-medium small text-secondary">Платформа</label>
+                    <select name = 'platform' class="form-select">
+                        <option>Zoom</option>
+                        <option>Google Meet</option>
+                        <option>Телемост</option>
+                        <option>Discord</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-1">
+                        <i class="bi bi-check2"></i>
+                        <span>Записать</span>
+                    </button>
+                </div>
+                <div class="col-12 pt-1">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="true" name = 'is_makeup' id="makeupCheck">
+                        <label class="form-check-label text-secondary small" for="makeupCheck">
+                            Это дополнительный урок — <strong>отработка пропуска (возмещение)</strong>
+                        </label>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- разворот дневникаа -->
+<div class="row g-4">
+    <!-- правая страница -->
+    <div class="col-lg-6 d-flex flex-column gap-4">
+
+        {% for day in week_days[:3] %}
+            <div class="diary-card {% if day.is_today %}today{% endif %}">
+                <div class="diary-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fw-bold {% if day.is_today %} text-primary {% endif %}">{{ day.name }}</span>
+                        <span class="badge {% if day.is_today %}bg-primary{% else %}bg-light text-secondary border{% endif %}">
+                            {{ day.date.strftime('%d.%m') }}
+                        </span>
+                    </div>
+                </div>
+                    {% if day.lessons %}
+                        {% for lesson in day.lessons %}
+                        <div class="diary-row">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="diary-time busy">{{ lesson.lesson_time }}</span>
+                                <div>
+                                    <div class="fw-semibold">{{ lesson.student.full_name }}</div>
+                                    <div class="small text-muted">{{ lesson.student.subject }} {{ lesson.student.goal }}</div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-light text-dark border"><i class="bi bi-camera-video text-primary me-1"></i>{{ lesson.platform }}</span>
+                                {% if lesson.homework_done %}<span class="badge bg-success-subtle text-success border border-success-subtle">ДЗ ✓</span>{% endif %}
+                            </div>
+                        </div>
+
+                        {% endfor %}
+                    {% else %}
+                        <div class="list-group-item text-muted small py-3 text-center" style="border-style: dashed;">
+                            Свободный день (нет записей)
+                        </div>
+                    {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- левая страница -->
+    <div class="col-lg-6 d-flex flex-column gap-4">
+
+        {% for day in week_days[3:] %}
+            <div class="diary-card {% if day.is_today %}today{% endif %}">
+                <div class="diary-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fw-bold {% if day.is_today %}text-primary {% endif %}">{{ day.name }}</span>
+                        <span class="badge {% if day.is_today %}bg-primary{% else %}bg-light text-secondary border{% endif %}">
+                            {{ day.date.strftime('%d.%m') }}
+                        </span>
+                    </div>
+                </div>
+
+                    {% if day.lessons %}
+                        {% for lesson in day.lessons %}
+                        <div class="diary-row">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="diary-time busy">{{ lesson.lesson_time }}</span>
+                                <div>
+                                    <div class="fw-semibold">{{ lesson.student.full_name }}</div>
+                                    <div class="small text-muted">{{ lesson.student.subject }} {{ lesson.student.goal }}</div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-light text-dark border"><i class="bi bi-camera-video text-primary me-1"></i>{{ lesson.platform }}</span>
+                                {% if lesson.homework_done %} <span class="badge bg-success-subtle text-success border border-success-subtle"> ДЗ ✓ </span>{% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                            <div class="text-muted small py-3 text-center" style="border-style: dashed;">
+                            Свободный день (нет записей)
+                        </div>
+                    {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
